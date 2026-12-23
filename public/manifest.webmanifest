@@ -1,0 +1,2 @@
+{ "name": "Bakbak", "short_name": "Bakbak", "description": "Point your camera at anything at home and it talks back in Hindi.", "start_url": "/", "display": "standalone", "orientation": "portrait", "background_color": "#07363b", "theme_color": "#07363b",
+  "icons": [ { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }, { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }, { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" } ] }
