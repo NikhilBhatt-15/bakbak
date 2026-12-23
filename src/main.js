@@ -105,6 +105,7 @@ const mouth = (i, open, wide) => { if (cast[i]) cast[i].face.target = { open, wi
 function measure() { scene.bottom = cast.length > 1 ? Math.max(260, innerHeight * .36) : $('talk').offsetHeight; }
 async function perform() {
   if (!clip) return 'stopped';
+  onBeat(clip.beats[0]); // show the words at once; the voice can take a moment
   try {
     const how = await speak(clip, cast.map((a) => a.who), onBeat, mouth); mute = how === 'silent';
     if (mute && !warned) { warned = true; toast(navigator.connection?.saveData ? 'Data saver is on, so the Hindi voice was not downloaded.' : 'It will speak as soon as the voice finishes downloading.'); }
