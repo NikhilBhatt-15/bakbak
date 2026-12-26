@@ -23,7 +23,7 @@ export class Shelf {
   }
   grab(p) {
     const b = p.button; let from = null;
-    b.addEventListener('pointerdown', (e) => { if (e.button) return; b.setPointerCapture(e.pointerId); from = { x: e.clientX, y: e.clientY, dx: e.clientX - p.x, dy: e.clientY - p.y, moved: false }; });
+    b.addEventListener('pointerdown', (e) => { if (e.button) return; p.dropped = false; b.setPointerCapture(e.pointerId); from = { x: e.clientX, y: e.clientY, dx: e.clientX - p.x, dy: e.clientY - p.y, moved: false }; });
     b.addEventListener('pointermove', (e) => {
       if (!from) return;
       if (!from.moved && Math.hypot(e.clientX - from.x, e.clientY - from.y) > 9) { from.moved = true; this.held = p; p.face.setMood('dramatic'); b.classList.add('held'); }
@@ -31,13 +31,14 @@ export class Shelf {
     });
     const drop = (e) => {
       const f = from; from = null; if (!f?.moved) return;
-      b.classList.remove('held'); this.held = null; p.air = true; p.face.setMood(p.d.idle); p.dropped = performance.now();
+      b.classList.remove('held'); this.held = null; p.air = true; p.face.setMood(p.d.idle); p.dropped = true;
       const foe = e.type === 'pointerup' && this.under({ ...p, ...p.goal }, p); this.all.forEach((q) => q.face.setMood(q.d.idle));
       p.vx = Math.max(-1800, Math.min(1800, p.vx)); p.vy = Math.max(-1800, Math.min(1800, p.vy));
       if (foe) this.onFight(p.i, foe.i, (p.x + foe.x) / 2, foe.y - foe.h / 2);
     };
     b.addEventListener('pointerup', drop); b.addEventListener('pointercancel', drop);
-    b.addEventListener('click', () => { if (performance.now() - (p.dropped ?? -999) > 80) this.onPick(p.i, p.x, p.y - p.h / 2); });
+    // Browsers also send a click when a drag ends; keyboard clicks have no detail.
+    b.addEventListener('click', (e) => { if (!p.dropped || !e.detail) this.onPick(p.i, p.x, p.y - p.h / 2); });
     b.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse' && !p.air && !this.held && !calm.matches) { p.vy = -430; p.air = true; } });
   }
   under(p, self = p) { return this.all.find((q) => q !== self && Math.abs(q.x - p.x) < (q.w + p.w) * .34 && Math.abs(q.y - p.y) < Math.max(q.h, p.h) * .6); }
