@@ -48,20 +48,21 @@ let stopCurrent = () => {};
 export const stop = () => stopCurrent();
 
 // Performs clip.beats: [{ by, mood, line, sound }]. `cast[by]` has pitch and rate, `onBeat` fires as each one starts,
-// `mouth(by, open, wide)` moves a face. Resolves to 'done', 'stopped' or 'silent' (no Hindi voice available).
-export function speak(clip, cast, onBeat, mouth) {
+// `mouth(by, open, wide)` moves a face, `onSound` fires as a beat's sound effect plays. Resolves to 'done', 'stopped' or 'silent' (no Hindi voice available).
+export function speak(clip, cast, onBeat, mouth, onSound) {
   stopCurrent();
-  return isReady ? studio(clip, cast, onBeat, mouth) : device(clip, cast, onBeat, mouth);
+  return isReady ? studio(clip, cast, onBeat, mouth, onSound) : device(clip, cast, onBeat, mouth, onSound);
 }
 
-async function studio(clip, cast, onBeat, mouth) {
+async function studio(clip, cast, onBeat, mouth, onSound) {
   const { beats } = clip, nodes = [], parts = [], audio = clip.audio ??= [], id = ++seq, have = audio.length;
-  let stopped = false, finish, crash, at = 0, shown = -1;
+  let stopped = false, finish, crash, at = 0, shown = -1, heard = -1;
   const over = new Promise((r, x) => { finish = r; crash = x; });
   const samples = new Float32Array(meter.fftSize);
   const timer = setInterval(() => {
     const now = ctx.currentTime, i = parts.findLastIndex((p) => now >= p.at), p = parts[i];
     if (i > shown) { if (shown >= 0) mouth(beats[shown].by, 0, 1); shown = i; onBeat(beats[i], i); }
+    if (p && i > heard && now >= p.at + p.len) { heard = i; if (beats[i].sound !== 'none') onSound(beats[i]); }
     if (p && now < p.at + p.len) {
       meter.getFloatTimeDomainData(samples);
       const loud = Math.sqrt(samples.reduce((s, v) => s + v * v, 0) / samples.length);
@@ -90,7 +91,7 @@ async function studio(clip, cast, onBeat, mouth) {
   return stopped ? 'stopped' : 'done';
 }
 
-async function device({ beats }, cast, onBeat, mouth) {
+async function device({ beats }, cast, onBeat, mouth, onSound) {
   let stopped = false, finish = () => {};
   stopCurrent = () => { stopped = true; synth?.cancel(); finish(); };
   for (let i = 0; synth && !hindi() && i < 8; i++) await new Promise((r) => setTimeout(r, 100));
@@ -111,7 +112,7 @@ async function device({ beats }, cast, onBeat, mouth) {
       guard = setTimeout(finish, 6000 + text.length / cps * 2500); // some engines never fire onend
     } else t0 = performance.now();
     await over; clearInterval(timer); clearTimeout(guard); mouth(b.by, 0, 1);
-    if (!stopped && b.sound !== 'none') { const fx = playSound(ctx, out, b.sound, ctx.currentTime); await new Promise((r) => { finish = r; setTimeout(r, fx.len * 1000); }); }
+    if (!stopped && b.sound !== 'none') { onSound(b); const fx = playSound(ctx, out, b.sound, ctx.currentTime); await new Promise((r) => { finish = r; setTimeout(r, fx.len * 1000); }); }
   }
   return stopped ? 'stopped' : v ? 'done' : 'silent';
 }

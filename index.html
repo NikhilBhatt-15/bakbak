@@ -12,56 +12,74 @@
 </head>
 <body data-screen="start">
 <main id="stage">
-  <video id="video" playsinline muted autoplay></video>
-  <canvas id="still"></canvas>
-  <canvas id="scene" aria-hidden="true"></canvas>
-  <div id="ring" hidden></div>
-  
+  <div id="frame">
+    <video id="video" playsinline muted autoplay></video>
+    <canvas id="still"></canvas>
+    <canvas id="scene" aria-hidden="true"></canvas>
+    <div id="ring" hidden><i></i><i></i></div>
+  </div>
+
+  <aside id="panel">
+    <header id="card"><h2 id="who" lang="hi"></h2><p id="trait"></p></header>
+    <div id="aim">
+      <p id="hint" role="status">Tap the thing you want to hear from</p>
+      <p id="tip">Hold something up to your webcam, then click it. Or drop a photo anywhere on this page.</p>
+      <button id="shoot" class="primary">Wake up whatever it sees</button>
+    </div>
+    <div id="talk">
+      <ol id="log" aria-live="polite" tabindex="0" aria-label="Conversation"></ol>
+      <form id="reply">
+        <button type="button" id="mic" aria-label="Reply by voice">Speak</button>
+        <input id="text" autocomplete="off" maxlength="200" placeholder="Answer back" aria-label="Your reply">
+        <button>Send</button>
+      </form>
+      <div id="verdict" hidden>
+        <p>Who won?</p>
+        <div class="row"><button id="winA" lang="hi" class="primary"></button><button id="winB" lang="hi" class="primary"></button></div>
+      </div>
+      <div class="row">
+        <button id="fight" class="hot">Start a fight</button>
+        <button id="share" class="primary" disabled>Make video</button>
+      </div>
+      <div class="row">
+        <button id="again">Say it again</button>
+        <button id="next">Next thing</button>
+      </div>
+    </div>
+  </aside>
 
   <section id="start">
-    <h1 lang="hi">बकबक</h1>
-    <p>Your things have opinions about you. Point your camera at one and hear them, in Hindi.</p>
-    <button id="open" class="primary">Open camera</button>
-    <div class="row">
-      <button id="demo" class="plain">Try a demo</button>
-      <button id="demofight" class="plain">Watch a fight</button>
+    <div id="pitch">
+      <h1 lang="hi" aria-label="बकबक"><span>ब</span><span>क</span><span>ब</span><span>क</span></h1>
+      <p id="say">Your things have opinions about you. Point your camera at one and hear them, in Hindi.</p>
     </div>
-    <p class="small">The Hindi voice is a one-time download of about 70 MB. Wi-Fi is best.</p>
+    <div id="act">
+      <button id="open" class="primary">Open camera</button>
+      <div class="row">
+        <button id="pick">Use a photo</button>
+        <button id="demofight" class="hot">Watch a fight</button>
+      </div>
+      <p id="foot">Tap a character to hear it. Drag one onto another to start a fight.</p>
+    </div>
+    <div id="shelf"></div>
+    <div id="floor"></div>
+    <canvas id="cast" aria-hidden="true"></canvas>
+    <button class="puppet"></button>
+    <button class="puppet"></button>
+    <button class="puppet"></button>
+    <button class="puppet"></button>
+    <button class="puppet"></button>
+    <p id="tease" lang="hi" aria-hidden="true"></p>
   </section>
-
-  <p id="hint">Tap the thing you want to hear from</p>
-
-  <div id="talk">
-    <div id="bubble" aria-live="polite">
-      <strong id="name" lang="hi"></strong>
-      <span id="line" lang="hi"></span>
-    </div>
-    <form id="reply">
-      <button type="button" id="mic" aria-label="Reply by voice">Speak</button>
-      <input id="text" autocomplete="off" maxlength="200" placeholder="Answer back" aria-label="Your reply">
-      <button>Send</button>
-    </form>
-    <div id="verdict" hidden>
-      <p>Who's right?</p>
-      <div class="row"><button id="winA" lang="hi" class="primary"></button><button id="winB" lang="hi" class="primary"></button></div>
-    </div>
-    <div class="row">
-      <button id="fight" class="hot">Start a fight</button>
-      <button id="share" class="primary" disabled>Make video</button>
-    </div>
-    <div class="row">
-      <button id="again">Say it again</button>
-      <button id="next">Next thing</button>
-    </div>
-  </div>
 
   <nav id="tools">
     <button id="home">Home</button>
     <button id="photo">Use a photo</button>
     <button id="about">About</button>
   </nav>
-  <p id="load" role="status" hidden></p>
-  <p id="toast" role="status" hidden></p>
+  <p id="load" role="status" hidden><span></span><i></i></p>
+  <p id="toast" role="status"></p>
+  <div id="drop" aria-hidden="true"><p>Drop it. Let it talk.</p></div>
 </main>
 <input id="file" type="file" accept="image/*" hidden>
 <dialog id="info">
@@ -70,8 +88,9 @@
     <p>When you tap an object or choose a photo, that one picture goes to Google Gemini to write the joke. Your replies go there too. Google may use them to improve its products, and people may review them, so avoid photos of people, papers or screens.</p>
     <p>Bakbak doesn't store your pictures. The object's voice and your videos are made on your device. If you reply by voice, your browser's speech service turns it into text.</p>
     <p>Jokes are written by AI and can be wrong or odd.</p>
+    <p>The Hindi voice is a one-time download of about 70 MB, so Wi-Fi is best the first time.</p>
     <p class="small">Voice: Piper "Rohan", from the IIT Madras Indic TTS data. Pronunciation: eSpeak NG (GPL-3.0).</p>
-    <p class="small">Demo photos: chappal by <a href="https://commons.wikimedia.org/wiki/File:Blanes_Lolailo_Flip-Flop.jpg" target="_blank" rel="noopener">Bermi Ferrer</a>, cropped, <a href="https://creativecommons.org/licenses/by/2.0/" target="_blank" rel="noopener">CC BY 2.0</a>. Clock by <a href="https://commons.wikimedia.org/wiki/File:Alarm_Clocks_20101105.jpg" target="_blank" rel="noopener">Batholith</a> and broom by <a href="https://commons.wikimedia.org/wiki/File:20140418_broom2.jpg" target="_blank" rel="noopener">Yoshibay</a>, public domain.</p>
+    <p class="small">Characters are cut from public domain photos: chappal by <a href="https://commons.wikimedia.org/wiki/File:Indian_chappal,_Kolhapur,_late_20th_century_-_Bata_Shoe_Museum_-_DSC00448.JPG" target="_blank" rel="noopener">Daderot</a>, cooker by <a href="https://commons.wikimedia.org/wiki/File:Pressure_cooker2.JPG" target="_blank" rel="noopener">Ashish Bhatnagar</a>, clock by <a href="https://commons.wikimedia.org/wiki/File:Alarm_Clocks_20101105.jpg" target="_blank" rel="noopener">Batholith</a>, chai by <a href="https://commons.wikimedia.org/wiki/File:Masala_chai_served_in_two_earthen_kulhad_cups_on_tray.jpg" target="_blank" rel="noopener">Gkm563</a>, broom by <a href="https://commons.wikimedia.org/wiki/File:20140418_broom2.jpg" target="_blank" rel="noopener">Yoshibay</a>.</p>
     <button class="primary">Close</button>
   </form>
 </dialog>

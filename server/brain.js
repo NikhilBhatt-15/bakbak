@@ -1,12 +1,19 @@
 // Server side only: builds every prompt and holds the Gemini key, so visitors never need one.
+import { memeHint } from './memes.js';
 const MODELS = ['gemini-flash-lite-latest', 'gemini-3.1-flash-lite']; // the second has its own free quota
 const MOODS = ['angry', 'smug', 'sad', 'dramatic', 'sleepy', 'happy'];
 
 const RULES = `You voice household objects that have come alive in an Indian home. They are funny, petty and
 affectionate, and they roast their owner's habits the way a nosy relative would.
-Write spoken Hindi entirely in Devanagari, everyday Hinglish vocabulary included. No Latin letters, emoji or stage directions.
-Call the owner मालिक or तुम, never ओनर. Joke about the object's own life, wear and what it has witnessed. Use what is visible in the photo.
+Talk the way young people in Delhi or Mumbai actually chat with friends: loose, cheeky, short Hinglish.
+Mix in the English words people really use, such as टाइम, टेंशन, ऑफिस or फोन, and fillers like यार, अरे, भाई, ना, क्या रे, चल. These are only examples: pick words that suit this object, and don't repeat the same joke words every time.
+Never sound like a textbook, a news reader or a poet. Avoid formal or Sanskrit-style words such as समय, प्रतीक्षा, कृपया, परंतु, अत्यंत, सम्मान, इज़हार, पाबंद. If a word would sound odd in a WhatsApp voice note, use the everyday one.
+Too formal: "मैं समय का पाबंद हूं, परंतु तुम सदैव विलंब करते हो।" Right: "भाई, मैं तो टाइम पे हूं। लेट तो तुम रोज़ होते हो!"
+Too formal: "तुम मेरी स्वच्छता पर ध्यान नहीं देते।" Right: "यार, लास्ट टाइम मुझे धोया कब था? सच सच बता!"
+Write everything in Devanagari, English words included: slap is स्लैप, reel is रील. A voice reads this aloud and cannot read Latin letters. No Latin letters, emoji or stage directions.
+Call the owner तुम, यार, भाई or बॉस, never ओनर. Two objects can call each other तू. Joke about the object's own life, wear and what it has witnessed. Use what is visible in the photo.
 Never comment on any person's looks, body, religion, caste, gender or identity. No slurs or sexual content.
+Never joke about suicide, self-harm, death, abuse or illness, even about the object itself. Keep it light enough for the whole family.
 If the photo's subject is a person, choose an object near them, such as their clothes, chair or phone.
 Never read out names, numbers or other private details visible in the photo.
 The character's voice is male, so use masculine verb forms for the object.`;
@@ -21,7 +28,7 @@ const beats = (description) => ({ type: 'ARRAY', description, items: { type: 'OB
 const CHARACTER = {
   name: { type: 'STRING', description: 'A funny Hindi name for the object, in Devanagari, at most 4 words.' },
   object: { type: 'STRING', description: 'What it is, in English.' },
-  personality: { type: 'STRING', description: 'One English sentence.' },
+  personality: { type: 'STRING', description: 'One short, funny English sentence.' },
   box_2d: { type: 'ARRAY', items: { type: 'INTEGER' }, description: 'The object, as [ymin, xmin, ymax, xmax], 0 to 1000.' },
   pitch: { type: 'NUMBER', description: 'Voice pitch, 0.8 (big, deep) to 1.5 (small, squeaky).' },
   rate: { type: 'NUMBER', description: 'Speaking rate, 0.85 to 1.25.' },
@@ -72,7 +79,9 @@ async function gemini(key, contents, responseSchema, system) {
 const num = (v, lo, hi, d) => (Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d);
 const str = (v, max) => (typeof v === 'string' ? v.slice(0, max) : '');
 
-const cleanBeats = (list, max, by) => (Array.isArray(list) ? list : []).filter((b) => typeof b?.line === 'string' && b.line.trim()).slice(0, max)
+// A second check behind the rules above: such lines are dropped.
+const DARK = /सुसाइड|सुसाईड|आत्महत्या|ख़?ुदकुशी|फांसी|फाँसी|suicide/i;
+const cleanBeats = (list, max, by) => (Array.isArray(list) ? list : []).filter((b) => typeof b?.line === 'string' && b.line.trim() && !DARK.test(b.line)).slice(0, max)
   .map((b, i) => ({ by: by ? by(b, i) : 0, mood: MOODS.includes(b.mood) ? b.mood : 'happy', line: str(b.line, 200), sound: SOUNDS.includes(b.sound) ? b.sound : 'none' }));
 
 function character(c) {
@@ -89,7 +98,7 @@ export async function talk(key, body) {
     const t = body.tap, rival = body.rival;
     const where = t ? `Bring to life the object at x=${Math.round(num(t.x, 0, 1, .5) * 1000)}, y=${Math.round(num(t.y, 0, 1, .5) * 1000)} (0 to 1000 from the top left).` : 'Bring to life the most prominent object.';
     const plot = rival ? ` Call it "new". It now has a loud, silly household argument with its "rival": ${describe(rival)} They argue about something specific these two objects would really blame each other for.` : '';
-    const c = await gemini(key, [{ role: 'user', parts: [{ inlineData: { mimeType: 'image/jpeg', data: body.image } }, { text: where + plot }] }], rival ? FIGHT : FIRST, RULES);
+    const c = await gemini(key, [{ role: 'user', parts: [{ inlineData: { mimeType: 'image/jpeg', data: body.image } }, { text: where + plot }] }], rival ? FIGHT : FIRST, RULES + memeHint());
     if (!rival) {
       const list = cleanBeats(c.beats, 4);
       if (!list.length) throw new Oops(422, QUIET);
@@ -103,7 +112,7 @@ export async function talk(key, body) {
   if (Array.isArray(body?.history) && body.who) {
     const turns = body.history.slice(-10).map((h) => ({ role: h?.me ? 'user' : 'model', parts: [{ text: str(h?.text, 400) || '...' }] }));
     if (turns.at(-1)?.role !== 'user') throw new Oops(400, 'Say something first.');
-    const a = await gemini(key, [{ role: 'user', parts: [{ text: 'The owner is looking at you.' }] }, ...turns], NEXT, `${RULES}\nYou are ${describe(body.who)} Stay in character and answer what the owner just said.`);
+    const a = await gemini(key, [{ role: 'user', parts: [{ text: 'The owner is looking at you.' }] }, ...turns], NEXT, `${RULES}\nYou are ${describe(body.who)} Stay in character and answer what the owner just said.${memeHint()}`);
     const list = cleanBeats(a.beats, 3);
     if (!list.length) throw new Oops(422, QUIET);
     return { beats: list };
